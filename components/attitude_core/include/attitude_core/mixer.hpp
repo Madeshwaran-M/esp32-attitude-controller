@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: MIT
 // Quad X mixer. Motor numbering is the PX4 "Quadrotor X" one (top view):
 //
-//          M3 (CW)   M1 (CCW)        nose = +x (forward)
-//               \   /               +y = right
-//               [FC]                +z = down
-//               /   \  .
-//          M2 (CCW)  M4 (CW)
+//                nose (+x)
+//                   ^
+//          M3 (CW)  |  M1 (CCW)      nose = +x (forward), between M3 and M1
+//               \   |   /            +y = right
+//               [FC] ---> +y         +z = down
+//               /       \  .
+//          M2 (CCW)      M4 (CW)
 //
 // Thrust is 0..1 and torques are in motor units: a roll command of r moves
 // each motor by +/- r.

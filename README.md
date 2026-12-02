@@ -77,11 +77,15 @@ The sim is optimistic. Thrust is linear, and there's no rotor drag, flapping, pr
 Reference board is an ESP32-DevKitC (WROOM-32). All pins can be changed under `menuconfig -> Attitude controller -> Pins`.
 
 ```
-     M3 (CW)    M1 (CCW)        +roll  = right side down -> M2, M3 up
-          \    /                +pitch = nose up         -> M1, M3 up
-           [FC]   -> nose       +yaw   = nose right      -> M1, M2 (CCW) up
-          /    \
-     M2 (CCW)   M4 (CW)
+              nose (+x)
+                 ^
+     M3 (CW)     |     M1 (CCW)     +roll  = right side down -> M2, M3 up
+          \      |      /           +pitch = nose up         -> M1, M3 up
+           \     |     /            +yaw   = nose right      -> M1, M2 (CCW) up
+               [FC]  ---> right (+y)
+           /           \
+          /             \
+     M2 (CCW)          M4 (CW)
 ```
 
 | Function | GPIO | Notes |
@@ -140,13 +144,6 @@ The default gains come from the sim plant, in normalised units (a roll command o
 4. Yaw has roughly a tenth of the authority of roll/pitch and is the first thing the mixer gives up, so expect lower bandwidth.
 5. Mahony Kp of 0.5-2 trades accel trust against gyro drift. Ki of 0.02-0.1 is enough after boot calibration.
 6. Watch `sat` and `loop_max_us` in telemetry. Frequent saturation in hover means the gains or throttle headroom are too aggressive.
-
-## Not done yet
-
-- Hardware bring-up: IMU axis signs, ESC calibration, loop timing on target, I2C error rate, then a tethered hover.
-- IMU on SPI with the data-ready interrupt instead of a timer (less jitter, 4-8 kHz on the ICM-42688).
-- DShot over RMT, and a real RC input (SBUS/CRSF) instead of UART commands.
-- Throttle tilt compensation, a gyro notch for motor noise, a task watchdog on the control task.
 
 ## License
 
