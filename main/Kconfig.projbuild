@@ -1,0 +1,181 @@
+menu "Attitude controller"
+
+    menu "Pins"
+        config ATT_I2C_SDA
+            int "IMU I2C SDA GPIO"
+            default 21
+        config ATT_I2C_SCL
+            int "IMU I2C SCL GPIO"
+            default 22
+        config ATT_I2C_HZ
+            int "IMU I2C clock (Hz)"
+            range 100000 1000000
+            default 400000
+        config ATT_ESC1_GPIO
+            int "ESC M1 (front-right, CCW) GPIO"
+            default 25
+        config ATT_ESC2_GPIO
+            int "ESC M2 (rear-left, CCW) GPIO"
+            default 26
+        config ATT_ESC3_GPIO
+            int "ESC M3 (front-left, CW) GPIO"
+            default 27
+        config ATT_ESC4_GPIO
+            int "ESC M4 (rear-right, CW) GPIO"
+            default 33
+        config ATT_KILL_GPIO
+            int "Kill switch GPIO (input, internal pull-up)"
+            default 32
+        config ATT_KILL_ACTIVE_HIGH
+            bool "Kill when the pin reads HIGH (open circuit = kill, fail-safe wiring)"
+            default y
+            help
+                The switch has to pull the pin to GND before you can arm, so a
+                broken wire or unplugged switch kills the motors.
+        config ATT_LED_GPIO
+            int "Status LED GPIO (-1 = none)"
+            default 2
+        config ATT_UART_NUM
+            int "Telemetry / command UART port"
+            range 0 2
+            default 0
+        config ATT_UART_TX
+            int "Telemetry UART TX GPIO"
+            default 1
+        config ATT_UART_RX
+            int "Telemetry UART RX GPIO"
+            default 3
+        config ATT_UART_BAUD
+            int "Telemetry UART baud rate"
+            default 115200
+    endmenu
+
+    choice ATT_IMU
+        prompt "IMU"
+        default ATT_IMU_MPU6050
+        config ATT_IMU_MPU6050
+            bool "InvenSense MPU-6050 (I2C)"
+        config ATT_IMU_ICM42688
+            bool "TDK ICM-42688-P (I2C)"
+    endchoice
+
+    config ATT_IMU_ADDR
+        hex "IMU I2C address"
+        default 0x68
+
+    choice ATT_IMU_ROT
+        prompt "IMU board rotation (yaw, sensor X arrow vs. vehicle nose)"
+        default ATT_IMU_ROT_0
+        help
+            Assumes the usual breakout silkscreen: X forward, Y left, Z up,
+            chip face up. Axes go to body FRD first, then get rotated by this.
+        config ATT_IMU_ROT_0
+            bool "0 deg"
+        config ATT_IMU_ROT_90
+            bool "90 deg"
+        config ATT_IMU_ROT_180
+            bool "180 deg"
+        config ATT_IMU_ROT_270
+            bool "270 deg"
+    endchoice
+
+    choice ATT_ESC_PROTO
+        prompt "ESC protocol"
+        default ATT_ESC_PWM400
+        config ATT_ESC_PWM400
+            bool "Standard PWM 1000-2000 us at 400 Hz"
+        config ATT_ESC_ONESHOT125
+            bool "OneShot125 (125-250 us) at 2 kHz, free-running"
+    endchoice
+
+    choice ATT_TELEM_FMT
+        prompt "Telemetry format"
+        default ATT_TELEM_CSV
+        config ATT_TELEM_CSV
+            bool "CSV text"
+        config ATT_TELEM_BINARY
+            bool "Framed binary (0xA5 0x5A, CRC-16)"
+    endchoice
+
+    config ATT_TELEM_HZ
+        int "Telemetry rate (Hz)"
+        range 1 200
+        default 50
+
+    choice ATT_ESTIMATOR
+        prompt "Attitude estimator"
+        default ATT_EST_MAHONY
+        config ATT_EST_MAHONY
+            bool "Mahony (SO(3) complementary filter with gyro bias)"
+        config ATT_EST_COMPLEMENTARY
+            bool "Euler-angle complementary filter"
+    endchoice
+
+    menu "Gains (integers, scaled; see README tuning notes)"
+        config ATT_MAHONY_KP_X100
+            int "Mahony Kp x100"
+            default 100
+        config ATT_MAHONY_KI_X1000
+            int "Mahony Ki x1000"
+            default 50
+        config ATT_COMP_TAU_MS
+            int "Complementary filter time constant (ms)"
+            default 500
+        config ATT_ANGLE_P_RP_X100
+            int "Angle P roll/pitch x100 [1/s]"
+            default 800
+        config ATT_ANGLE_P_YAW_X100
+            int "Angle P yaw x100 [1/s]"
+            default 400
+        config ATT_RATE_RP_KP_X10000
+            int "Rate Kp roll/pitch x10000"
+            default 500
+        config ATT_RATE_RP_KI_X10000
+            int "Rate Ki roll/pitch x10000"
+            default 3000
+        config ATT_RATE_RP_KD_X100000
+            int "Rate Kd roll/pitch x100000"
+            default 80
+        config ATT_RATE_YAW_KP_X10000
+            int "Rate Kp yaw x10000"
+            default 2500
+        config ATT_RATE_YAW_KI_X10000
+            int "Rate Ki yaw x10000"
+            default 2000
+        config ATT_DTERM_LPF_HZ
+            int "D-term low-pass cutoff (Hz)"
+            default 40
+        config ATT_GYRO_LPF_HZ
+            int "Gyro 2nd-order low-pass cutoff (Hz, 0 = off)"
+            default 0
+        config ATT_MAX_RATE_RP_DPS
+            int "Max roll/pitch rate setpoint (deg/s)"
+            default 220
+        config ATT_MAX_RATE_YAW_DPS
+            int "Max yaw rate setpoint (deg/s)"
+            default 150
+        config ATT_MAX_TILT_CMD_DEG
+            int "Max commanded tilt (deg)"
+            default 35
+    endmenu
+
+    menu "Safety"
+        config ATT_MOTOR_IDLE_PCT
+            int "Armed idle throttle (%)"
+            range 0 20
+            default 6
+        config ATT_IMU_TIMEOUT_MS
+            int "IMU timeout -> motor cut (ms)"
+            default 20
+        config ATT_TILT_LIMIT_DEG
+            int "Tilt limit -> motor cut (deg)"
+            default 60
+        config ATT_LINK_TIMEOUT_MS
+            int "Command link timeout -> land (ms)"
+            default 500
+        config ATT_LINK_RAMP_MS
+            int "Link-loss throttle ramp-down time (ms)"
+            default 2000
+    endmenu
+
+endmenu
